@@ -77,7 +77,7 @@ fun OverviewScreen(navController: NavController, vm: OverviewViewModel = hiltVie
         item {
             val inflationKeys = mapOf(
                 "CPI"      to mapOf("TW" to "TW_CPI", "US" to "US_CPI", "JP" to "JP_CPI"),
-                "Core CPI" to mapOf("TW" to "TW_CORE_CPI", "US" to "US_CORE_CPI"),
+                "Core CPI" to mapOf("TW" to "TW_CORE_CPI", "US" to "US_CORE_CPI", "JP" to "JP_CORE_CPI"),
                 "PPI"      to mapOf("TW" to "TW_PPI", "US" to "US_PPI", "JP" to "JP_PPI"),
             )
             HeatmapGrid(title = stringResource(R.string.category_inflation), rowMap = inflationKeys, indicators = indicators)

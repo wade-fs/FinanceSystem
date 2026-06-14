@@ -15,7 +15,7 @@ data class FinMindResponse<T>(
 // ── Money Supply ───────────────────────────────────────────────────
 data class MoneySupplyRow(
     @SerializedName("date") val date: String,
-    @SerializedName("stock_item") val type: String, // FinMind v4 uses stock_item
+    @SerializedName("stock_item") val type: String,
     @SerializedName("annual_growth_rate") val annualGrowthRate: Double?,
 )
 
@@ -25,19 +25,19 @@ data class PmiRow(
     @SerializedName("pmi")  val pmi: Double?,
 )
 
-// ── 損益表 ────────────────────────────────────────────────────────
+// ── 損益表 / 經濟指標通用 ──────────────────────────────────────────
 data class FinancialStatementRow(
-    @SerializedName("date")   val date: String,
-    @SerializedName("type")   val type: String,
-    @SerializedName("value")  val value: Double?,
+    @SerializedName("date")   val date: String = "",
+    @SerializedName("type")   val type: String = "",
+    @SerializedName("value")  val value: Double? = null,
 )
 
 // ── P/E P/B 殖利率 ────────────────────────────────────────────────
 data class PerRow(
-    @SerializedName("date")           val date: String,
-    @SerializedName("p_e_ratio")      val per: Double?,
-    @SerializedName("p_b_ratio")      val pbr: Double?,
-    @SerializedName("dividend_yield") val dividendYield: Double?,
+    @SerializedName("date")           val date: String = "",
+    @SerializedName("p_e_ratio")      val per: Double? = null,
+    @SerializedName("p_b_ratio")      val pbr: Double? = null,
+    @SerializedName("dividend_yield") val dividendYield: Double? = null,
 )
 
 interface FinMindApi {
@@ -72,4 +72,12 @@ interface FinMindApi {
         @Query("start_date") startDate: String,
         @Query("token")      token: String? = null,
     ): FinMindResponse<PerRow>
+
+    @GET("data")
+    suspend fun getEconomicIndicator(
+        @Query("dataset")    dataset: String = "TaiwanEconomicIndicator",
+        @Query("data_id")    dataId: String,
+        @Query("start_date") startDate: String,
+        @Query("token")      token: String? = null,
+    ): FinMindResponse<FinancialStatementRow>
 }

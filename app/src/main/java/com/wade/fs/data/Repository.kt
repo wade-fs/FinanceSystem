@@ -50,13 +50,14 @@ val FRED_SERIES = mapOf(
     "US_PCE"          to FredSeriesDef("PCEPI",           "美國 PCE",      "US","Inflation","index",  "monthly", "pc1"),
     "US_PPI"          to FredSeriesDef("PPIACO",          "美國 PPI",      "US","Inflation","index",  "monthly", "pc1"),
     
-    // 日本數據
-    "JP_M2"           to FredSeriesDef("MYAGM2JPM156N",   "日本 M2",       "JP","Liquidity","%",      "monthly"),
-    "JP_M1B"          to FredSeriesDef("MYAGM1JPM156N",   "日本 M1",       "JP","Liquidity","%",      "monthly"),
+    // 日本數據 (盡量使用原生 YoY 序列以求穩定)
+    "JP_M2"           to FredSeriesDef("MYAGM2JPM156N",   "日本 M2 YoY",   "JP","Liquidity","%",      "monthly"),
+    "JP_M1B"          to FredSeriesDef("MYAGM1JPM156N",   "日本 M1 YoY",   "JP","Liquidity","%",      "monthly"),
     "JP_POLICY_RATE"  to FredSeriesDef("INTDSRJPM193N",   "日本基準利率",   "JP","Rates",    "%",      "monthly"),
     "JP_10Y"          to FredSeriesDef("IRSTCB01JPM156N", "日本 10Y JGB",  "JP","Rates",    "%",      "monthly"),
-    "JP_CPI"          to FredSeriesDef("JPNCPIALLMINMEI", "日本 CPI YoY",  "JP","Inflation","%",      "monthly", "pc1"),
-    "JP_PPI"          to FredSeriesDef("JPNPPIALLMINMEI", "日本 PPI YoY",  "JP","Inflation","%",      "monthly", "pc1"),
+    "JP_CPI"          to FredSeriesDef("CPALTT01JPM659N", "日本 CPI YoY",  "JP","Inflation","%",      "monthly"),
+    "JP_CORE_CPI"     to FredSeriesDef("JPNCPIALLMINMEI", "日本核心 CPI",   "JP","Inflation","%",      "monthly", "pc1"),
+    "JP_PPI"          to FredSeriesDef("JPNPPIALLMINMEI", "日本 PPI YoY",  "JP","Inflation","index",  "monthly", "pc1"),
     "JP_UNEMPLOYMENT" to FredSeriesDef("LRUNTTTTJPM156N", "日本失業率",     "JP","Labor",    "%",      "monthly"),
     "JP_NIKKEI"       to FredSeriesDef("NIKKEI225",       "日經 225 指數",  "JP","Market",   "pts",    "daily"),
 )
@@ -227,12 +228,12 @@ class MacroRepository @Inject constructor(
         // 已合併至 fetchCbc 以求穩定
     }
 
-    // ── 6. FinMind 台灣 PMI（需 token）─────────────────────
+    // ── 6. FinMind 台灣 PMI & 核心指標 ─────────────────────
     suspend fun fetchFinMindMacro(finMindApi: FinMindApi, token: String) {
         val start = LocalDate.now().minusYears(5).format(DateTimeFormatter.ISO_DATE)
         val apiToken = token.ifBlank { null }
         
-        // Taiwan PMI (FinMind v4 requires data_id)
+        // Taiwan PMI
         try {
             val resp = finMindApi.getManufacturingPmi(startDate = start, dataId = "PMI", token = apiToken)
             if (resp.status == 200) {
@@ -241,6 +242,26 @@ class MacroRepository @Inject constructor(
                 Log.d(TAG, "FinMind PMI OK")
             }
         } catch (e: Exception) { Log.e(TAG, "FinMind PMI: ${e.message}") }
+
+        // Taiwan Core CPI
+        try {
+            val resp = finMindApi.getEconomicIndicator(dataId = "TaiwanConsumerPriceIndexCore", startDate = start, token = apiToken)
+            if (resp.status == 200) {
+                val pts = resp.data.mapNotNull { r -> r.value?.let { SeriesPoint(r.date, it) } }.sortedBy { it.t }
+                if (pts.isNotEmpty()) upsertIndicator(indicatorDao, "TW_CORE_CPI", "TW", "Inflation", "台灣核心 CPI", "%", "monthly", pts, "finmind")
+                Log.d(TAG, "FinMind Core CPI OK")
+            }
+        } catch (e: Exception) { Log.e(TAG, "FinMind Core CPI: ${e.message}") }
+
+        // Taiwan PPI
+        try {
+            val resp = finMindApi.getEconomicIndicator(dataId = "TaiwanProducerPriceIndex", startDate = start, token = apiToken)
+            if (resp.status == 200) {
+                val pts = resp.data.mapNotNull { r -> r.value?.let { SeriesPoint(r.date, it) } }.sortedBy { it.t }
+                if (pts.isNotEmpty()) upsertIndicator(indicatorDao, "TW_PPI", "TW", "Inflation", "台灣 PPI", "%", "monthly", pts, "finmind")
+                Log.d(TAG, "FinMind PPI OK")
+            }
+        } catch (e: Exception) { Log.e(TAG, "FinMind PPI: ${e.message}") }
     }
 
     // ── 7. BOJ 日本央行 (已改用 FRED 以求穩定) ─────────────────────

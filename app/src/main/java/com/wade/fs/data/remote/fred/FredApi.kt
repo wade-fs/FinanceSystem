@@ -22,6 +22,6 @@ interface FredApi {
         @Query("file_type")          fileType: String = "json",
         @Query("observation_start")  start: String,
         @Query("sort_order")         sortOrder: String = "asc",
-        @Query("units")              units: String? = null,
+        @Query("units")              units: String?,
     ): FredResponse
 }
