@@ -16,11 +16,14 @@ import com.wade.fs.ui.overview.OverviewScreen
 import com.wade.fs.ui.stocks.StocksScreen
 import com.wade.fs.ui.settings.SettingsScreen
 
-sealed class Tab(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    object Overview  : Tab("overview",  "總覽",   Icons.Default.Home)
-    object Macro     : Tab("macro",     "總經",   Icons.AutoMirrored.Filled.TrendingUp)
-    object Stocks    : Tab("stocks",    "個股",   Icons.Default.BarChart)
-    object Settings  : Tab("settings",  "設定",   Icons.Default.Settings)
+import androidx.compose.ui.res.stringResource
+import com.wade.fs.R
+
+sealed class Tab(val route: String, val labelRes: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    object Overview  : Tab("overview",  R.string.tab_overview,   Icons.Default.Home)
+    object Macro     : Tab("macro",     R.string.tab_macro,      Icons.AutoMirrored.Filled.TrendingUp)
+    object Stocks    : Tab("stocks",    R.string.tab_stocks,     Icons.Default.BarChart)
+    object Settings  : Tab("settings",  R.string.tab_settings,   Icons.Default.Settings)
 }
 
 val TABS = listOf(Tab.Overview, Tab.Macro, Tab.Stocks, Tab.Settings)
@@ -36,9 +39,10 @@ fun MainScreen() {
         bottomBar = {
             NavigationBar {
                 TABS.forEach { tab ->
+                    val label = stringResource(tab.labelRes)
                     NavigationBarItem(
-                        icon    = { Icon(tab.icon, contentDescription = tab.label) },
-                        label   = { Text(tab.label) },
+                        icon    = { Icon(tab.icon, contentDescription = label) },
+                        label   = { Text(label) },
                         selected = currentDest?.hierarchy?.any { it.route == tab.route } == true,
                         onClick = {
                             navController.navigate(tab.route) {

@@ -46,11 +46,16 @@ class SettingsViewModel @Inject constructor(
             try {
                 val keys = getApiKeys()
                 android.util.Log.d("SettingsViewModel", "Direct Fetch Started, FRED: ${keys.fredApiKey.take(4)}...")
+                macroRepo.fetchCbc()
+                macroRepo.fetchMoea()
+                macroRepo.fetchNdc()
+                macroRepo.fetchBoj()
+                macroRepo.fetchBls()
                 if (keys.fredApiKey.isNotBlank()) {
-                    macroRepo.fetchAllFred(keys.fredApiKey)
+                    macroRepo.fetchFred(keys.fredApiKey)
                 }
                 if (keys.finMindToken.isNotBlank()) {
-                    macroRepo.fetchTwM2(finMindApi, keys.finMindToken)
+                    macroRepo.fetchFinMindMacro(finMindApi, keys.finMindToken)
                 }
                 android.util.Log.d("SettingsViewModel", "Direct Fetch Finished")
             } catch (e: Exception) {

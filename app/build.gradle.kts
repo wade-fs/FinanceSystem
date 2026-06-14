@@ -17,15 +17,15 @@ val localProperties = Properties().apply {
 }
 
 android {
-    namespace = "com.wade.economy"
+    namespace = "com.wade.fs"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.wade.economy"
+        applicationId = "com.wade.fs"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "4.0.0"
+        versionCode = 100
+        versionName = "1.0.0"
 
         val fredKey = localProperties.getProperty("FRED_API_KEY") ?: ""
         val finmindToken = localProperties.getProperty("FINMIND_TOKEN") ?: ""
@@ -44,6 +44,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+        }
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
@@ -54,8 +57,9 @@ android {
     applicationVariants.all {
         outputs.all {
             val output = this as com.android.build.gradle.internal.api.ApkVariantOutputImpl
+            val variantName = name // e.g., "debug" or "release"
             val versionName = versionName
-            output.outputFileName = "com.wade.economy-release-${versionName}.apk"
+            output.outputFileName = "com.wade.fs-${variantName}-${versionName}.apk"
         }
     }
 

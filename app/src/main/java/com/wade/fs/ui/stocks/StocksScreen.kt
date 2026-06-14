@@ -18,6 +18,9 @@ import androidx.navigation.NavController
 import com.wade.fs.domain.model.Fundamentals
 import com.wade.fs.domain.model.Valuation
 
+import androidx.compose.ui.res.stringResource
+import com.wade.fs.R
+
 @Composable
 fun StocksScreen(navController: NavController, vm: StocksViewModel = hiltViewModel()) {
     val countries = listOf("TW", "US")
@@ -28,7 +31,7 @@ fun StocksScreen(navController: NavController, vm: StocksViewModel = hiltViewMod
         TabRow(selectedTabIndex = countries.indexOf(selected)) {
             countries.forEach { c ->
                 Tab(selected = selected == c, onClick = { selected = c },
-                    text = { Text(if (c == "TW") "台灣 TWSE50" else "美國 S&P100") })
+                    text = { Text(if (c == "TW") "TWSE 50" else "S&P 100") })
             }
         }
 
@@ -41,10 +44,15 @@ fun StocksScreen(navController: NavController, vm: StocksViewModel = hiltViewMod
             item {
                 // Header
                 Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp)) {
-                    Text("代碼/名稱", modifier = Modifier.weight(2f), fontSize = 11.sp,
+                    Text(stringResource(R.string.stocks_header_ticker_name), modifier = Modifier.weight(2f), fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    listOf("P/E","P/B","殖利率%","ROE%").forEach { h ->
-                        Text(h, modifier = Modifier.weight(1f), fontSize = 11.sp,
+                    listOf(
+                        R.string.stocks_header_pe,
+                        R.string.stocks_header_pb,
+                        R.string.stocks_header_yield,
+                        R.string.stocks_header_roe
+                    ).forEach { resId ->
+                        Text(stringResource(resId), modifier = Modifier.weight(1f), fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold,
                             textAlign = androidx.compose.ui.text.style.TextAlign.End)
                     }

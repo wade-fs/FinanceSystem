@@ -19,6 +19,9 @@ import com.wade.fs.domain.model.Indicator
 import com.wade.fs.domain.model.Signal
 import com.wade.fs.domain.model.toSignal
 
+import androidx.compose.ui.res.stringResource
+import com.wade.fs.R
+
 @Composable
 fun OverviewScreen(navController: NavController, vm: OverviewViewModel = hiltViewModel()) {
     val indicators by vm.allIndicators.collectAsState(initial = emptyList())
@@ -37,15 +40,15 @@ fun OverviewScreen(navController: NavController, vm: OverviewViewModel = hiltVie
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()) {
-                Text("Global Macro Monitor", style = MaterialTheme.typography.headlineSmall,
+                Text(stringResource(R.string.overview_title), style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold)
                 if (isLoading) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                else TextButton(onClick = { vm.refresh() }) { Text("刷新") }
+                else TextButton(onClick = { vm.refresh() }) { Text(stringResource(R.string.refresh)) }
             }
         }
 
         // KPI Cards
-        item { Text("關鍵指標", style = MaterialTheme.typography.titleMedium,
+        item { Text(stringResource(R.string.key_indicators), style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary) }
         items(kpis.chunked(2)) { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -58,17 +61,17 @@ fun OverviewScreen(navController: NavController, vm: OverviewViewModel = hiltVie
 
         // Heatmap
         item { Spacer(modifier = Modifier.height(8.dp)) }
-        item { Text("Liquidity Heatmap", style = MaterialTheme.typography.titleMedium,
+        item { Text(stringResource(R.string.liquidity_heatmap), style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary) }
         item {
             val liquidityKeys = mapOf(
                 "M2"  to mapOf("TW" to "TW_M2", "US" to "US_M2", "JP" to "JP_M2"),
                 "M1B" to mapOf("TW" to "TW_M1B"),
             )
-            HeatmapGrid(title = "Liquidity", rowMap = liquidityKeys, indicators = indicators)
+            HeatmapGrid(title = stringResource(R.string.category_liquidity), rowMap = liquidityKeys, indicators = indicators)
         }
 
-        item { Text("Inflation Heatmap", style = MaterialTheme.typography.titleMedium,
+        item { Text(stringResource(R.string.inflation_heatmap), style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary) }
         item {
             val inflationKeys = mapOf(
@@ -76,7 +79,7 @@ fun OverviewScreen(navController: NavController, vm: OverviewViewModel = hiltVie
                 "Core CPI" to mapOf("US" to "US_CORE_CPI"),
                 "PPI"      to mapOf("US" to "US_PPI"),
             )
-            HeatmapGrid(title = "Inflation", rowMap = inflationKeys, indicators = indicators)
+            HeatmapGrid(title = stringResource(R.string.category_inflation), rowMap = inflationKeys, indicators = indicators)
         }
     }
 }

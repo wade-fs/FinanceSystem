@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Macro Monitor</string>
+    
+    <!-- Navigation Tabs -->
+    <string name="tab_overview">Overview</string>
+    <string name="tab_macro">Macro</string>
+    <string name="tab_stocks">Stocks</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- Overview Screen -->
+    <string name="overview_title">Global Macro Monitor</string>
+    <string name="refresh">Refresh</string>
+    <string name="key_indicators">Key Indicators</string>
+    <string name="liquidity_heatmap">Liquidity Heatmap</string>
+    <string name="inflation_heatmap">Inflation Heatmap</string>
+    <string name="loading">Loading...</string>
+
+    <!-- Macro Dashboard -->
+    <string name="category_growth">Growth</string>
+    <string name="category_inflation">Inflation</string>
+    <string name="category_liquidity">Liquidity</string>
+    <string name="category_rates">Rates</string>
+    <string name="category_labor">Labor</string>
+    <string name="category_trade">Trade</string>
+    <string name="category_fx">FX</string>
+
+    <!-- Stocks Screen -->
+    <string name="stocks_header_ticker_name">Ticker/Name</string>
+    <string name="stocks_header_pe">P/E</string>
+    <string name="stocks_header_pb">P/B</string>
+    <string name="stocks_header_yield">Yield%</string>
+    <string name="stocks_header_roe">ROE%</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">API Key Settings</string>
+    <string name="fred_key_label">FRED API Key</string>
+    <string name="fred_key_placeholder">fredaccount.stlouisfed.org</string>
+    <string name="fred_key_desc">Covers US/TW/JP macro data (CPI/M2/Rates/GDP)</string>
+    <string name="finmind_token_label">FinMind Token</string>
+    <string name="finmind_token_placeholder">finmindtrade.com</string>
+    <string name="finmind_token_desc">Used for TW Fundamentals, M2, and Institutional flows</string>
+    <string name="save_and_fetch">Save and Fetch Now</string>
+    <string name="save_success">✓ Saved, background fetching started</string>
+    <string name="schedule_info_title">Schedule Info</string>
+    <string name="schedule_info_macro">• Macro Indicators (FRED/CBC/FinMind): Every 6h</string>
+    <string name="schedule_info_stocks">• TW Fundamentals TWSE50 (FinMind): Every 24h</string>
+    <string name="schedule_info_storage">• Data stored locally (Room DB), offline viewable</string>
+</resources>

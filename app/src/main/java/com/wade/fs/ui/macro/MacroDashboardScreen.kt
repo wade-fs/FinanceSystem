@@ -14,6 +14,9 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.wade.fs.domain.model.Indicator
 
+import androidx.compose.ui.res.stringResource
+import com.wade.fs.R
+
 @Composable
 fun MacroDashboardScreen(vm: MacroViewModel = hiltViewModel()) {
     val countries = listOf("TW", "US", "JP")
@@ -34,17 +37,25 @@ fun MacroDashboardScreen(vm: MacroViewModel = hiltViewModel()) {
 
         // Indicators grouped by category
         val grouped = indicators.groupBy { it.category }
-        val categoryOrder = listOf("Growth","Inflation","Liquidity","Rates","Labor","Trade","FX")
+        val categoryOrder = listOf(
+            "Growth"    to R.string.category_growth,
+            "Inflation" to R.string.category_inflation,
+            "Liquidity" to R.string.category_liquidity,
+            "Rates"     to R.string.category_rates,
+            "Labor"     to R.string.category_labor,
+            "Trade"     to R.string.category_trade,
+            "FX"        to R.string.category_fx
+        )
 
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
             contentPadding = PaddingValues(vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            categoryOrder.forEach { cat ->
-                val group = grouped[cat] ?: return@forEach
+            categoryOrder.forEach { (catKey, resId) ->
+                val group = grouped[catKey] ?: return@forEach
                 item {
-                    Text(cat, style = MaterialTheme.typography.titleSmall,
+                    Text(stringResource(resId), style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
                 }

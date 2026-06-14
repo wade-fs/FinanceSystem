@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Macro Monitor</string>
+    
+    <!-- Navigation Tabs -->
+    <string name="tab_overview">總覽</string>
+    <string name="tab_macro">總經</string>
+    <string name="tab_stocks">個股</string>
+    <string name="tab_settings">設定</string>
+
+    <!-- Overview Screen -->
+    <string name="overview_title">Global Macro Monitor</string>
+    <string name="refresh">刷新</string>
+    <string name="key_indicators">關鍵指標</string>
+    <string name="liquidity_heatmap">流動性熱力圖</string>
+    <string name="inflation_heatmap">通膨熱力圖</string>
+    <string name="loading">讀取中...</string>
+
+    <!-- Macro Dashboard -->
+    <string name="category_growth">經濟成長</string>
+    <string name="category_inflation">通貨膨脹</string>
+    <string name="category_liquidity">貨幣供給</string>
+    <string name="category_rates">利率政策</string>
+    <string name="category_labor">勞動市場</string>
+    <string name="category_trade">國際貿易</string>
+    <string name="category_fx">匯率</string>
+
+    <!-- Stocks Screen -->
+    <string name="stocks_header_ticker_name">代碼/名稱</string>
+    <string name="stocks_header_pe">P/E</string>
+    <string name="stocks_header_pb">P/B</string>
+    <string name="stocks_header_yield">殖利率%</string>
+    <string name="stocks_header_roe">ROE%</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">API 金鑰設定</string>
+    <string name="fred_key_label">FRED API Key</string>
+    <string name="fred_key_placeholder">申請網址：fredaccount.stlouisfed.org</string>
+    <string name="fred_key_desc">免費申請，涵蓋美台日總經數據（CPI/M2/利率/GDP）</string>
+    <string name="finmind_token_label">FinMind Token</string>
+    <string name="finmind_token_placeholder">申請網址：finmindtrade.com</string>
+    <string name="finmind_token_desc">免費版可抓台股財報、M2、三大法人等數據</string>
+    <string name="save_and_fetch">儲存並立刻抓取資料</string>
+    <string name="save_success">✓ 已儲存，背景資料抓取已啟動</string>
+    <string name="schedule_info_title">排程說明</string>
+    <string name="schedule_info_macro">• 總經指標（FRED + CBC + FinMind）：每 6 小時更新</string>
+    <string name="schedule_info_stocks">• 台股財報 TWSE50（FinMind）：每 24 小時更新</string>
+    <string name="schedule_info_storage">• 資料存於裝置本地（Room DB），離線可查看</string>
+</resources>

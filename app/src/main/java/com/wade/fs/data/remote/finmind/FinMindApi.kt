@@ -52,7 +52,6 @@ interface FinMindApi {
     @GET("data")
     suspend fun getMoneySupply(
         @Query("dataset")    dataset: String = "TaiwanMoneySupply",
-        @Query("data_id")    dataId: String = "None",
         @Query("start_date") startDate: String,
         @Query("token")      token: String = "",
     ): FinMindResponse<MoneySupplyRow>

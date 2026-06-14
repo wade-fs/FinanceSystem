@@ -12,6 +12,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.wade.fs.domain.usecase.ApiKeys
 
+import androidx.compose.ui.res.stringResource
+import com.wade.fs.R
+
 @Composable
 fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
     val saved by vm.savedKeys.collectAsState()
@@ -22,20 +25,20 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
     Column(modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
 
-        Text("API 金鑰設定", style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineSmall)
 
         // FRED
         OutlinedTextField(
             value = fredKey,
             onValueChange = { fredKey = it; showSaved = false },
-            label = { Text("FRED API Key") },
-            placeholder = { Text("申請網址：fredaccount.stlouisfed.org") },
+            label = { Text(stringResource(R.string.fred_key_label)) },
+            placeholder = { Text(stringResource(R.string.fred_key_placeholder)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         )
-        Text("免費申請，涵蓋美台日總經數據（CPI/M2/利率/GDP）",
+        Text(stringResource(R.string.fred_key_desc),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
 
@@ -43,14 +46,14 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
         OutlinedTextField(
             value = finMindToken,
             onValueChange = { finMindToken = it; showSaved = false },
-            label = { Text("FinMind Token") },
-            placeholder = { Text("申請網址：finmindtrade.com") },
+            label = { Text(stringResource(R.string.finmind_token_label)) },
+            placeholder = { Text(stringResource(R.string.finmind_token_placeholder)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         )
-        Text("免費版可抓台股財報、M2、三大法人等數據",
+        Text(stringResource(R.string.finmind_token_desc),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
 
@@ -62,23 +65,23 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
             },
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("儲存並立刻抓取資料")
+            Text(stringResource(R.string.save_and_fetch))
         }
 
         if (showSaved) {
             Card(colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                Text("✓ 已儲存，背景資料抓取已啟動",
+                Text(stringResource(R.string.save_success),
                     modifier = Modifier.padding(12.dp),
                     color = MaterialTheme.colorScheme.onPrimaryContainer)
             }
         }
 
         HorizontalDivider()
-        Text("排程說明", style = MaterialTheme.typography.titleSmall)
-        Text("• 總經指標（FRED + FinMind M2）：每 6 小時更新\n" +
-             "• 台股財報 TWSE50（FinMind）：每 24 小時更新\n" +
-             "• 資料存於裝置本地（Room DB），離線可查看",
+        Text(stringResource(R.string.schedule_info_title), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.schedule_info_macro) + "\n" +
+             stringResource(R.string.schedule_info_stocks) + "\n" +
+             stringResource(R.string.schedule_info_storage),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
     }
