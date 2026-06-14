@@ -31,7 +31,7 @@ private const val TAG = "Repository"
 private val gson = Gson()
 private val seriesType = object : TypeToken<List<SeriesPoint>>() {}.type
 
-// FRED Series（美國 + FRED 有的台灣/日本部分）
+// FRED Series
 data class FredSeriesDef(
     val seriesId: String, val name: String,
     val country: String, val category: String,
@@ -50,14 +50,14 @@ val FRED_SERIES = mapOf(
     "US_PCE"          to FredSeriesDef("PCEPI",           "美國 PCE",      "US","Inflation","index",  "monthly", "pc1"),
     "US_PPI"          to FredSeriesDef("PPIACO",          "美國 PPI",      "US","Inflation","index",  "monthly", "pc1"),
     
-    // 日本數據 (盡量使用原生 YoY 序列以求穩定)
-    "JP_M2"           to FredSeriesDef("MYAGM2JPM156N",   "日本 M2 YoY",   "JP","Liquidity","%",      "monthly"),
-    "JP_M1B"          to FredSeriesDef("MYAGM1JPM156N",   "日本 M1 YoY",   "JP","Liquidity","%",      "monthly"),
+    // 日本數據
+    "JP_M2"           to FredSeriesDef("MYAGM2JPM189S",   "日本 M2 YoY",   "JP","Liquidity","%",      "monthly", "pc1"),
+    "JP_M1B"          to FredSeriesDef("JPNMANMM101GYSAM", "日本 M1 YoY",   "JP","Liquidity","%",      "monthly"),
     "JP_POLICY_RATE"  to FredSeriesDef("INTDSRJPM193N",   "日本基準利率",   "JP","Rates",    "%",      "monthly"),
     "JP_10Y"          to FredSeriesDef("IRSTCB01JPM156N", "日本 10Y JGB",  "JP","Rates",    "%",      "monthly"),
     "JP_CPI"          to FredSeriesDef("CPALTT01JPM659N", "日本 CPI YoY",  "JP","Inflation","%",      "monthly"),
     "JP_CORE_CPI"     to FredSeriesDef("JPNCPIALLMINMEI", "日本核心 CPI",   "JP","Inflation","%",      "monthly", "pc1"),
-    "JP_PPI"          to FredSeriesDef("JPNPPIALLMINMEI", "日本 PPI YoY",  "JP","Inflation","index",  "monthly", "pc1"),
+    "JP_PPI"          to FredSeriesDef("JPNPPDMMINMEI",   "日本 PPI YoY",  "JP","Inflation","%",      "monthly", "pc1"),
     "JP_UNEMPLOYMENT" to FredSeriesDef("LRUNTTTTJPM156N", "日本失業率",     "JP","Labor",    "%",      "monthly"),
     "JP_NIKKEI"       to FredSeriesDef("NIKKEI225",       "日經 225 指數",  "JP","Market",   "pts",    "daily"),
 )
@@ -106,7 +106,7 @@ class MacroRepository @Inject constructor(
     fun getAllIndicators(): Flow<List<Indicator>> =
         indicatorDao.getAll().map { it.map { e -> e.toDomain() } }
 
-    // ── 1. FRED（美國核心數據）─────────────────────────────────
+    // ── 1. FRED（核心數據）────────────────────────────────────
     suspend fun fetchFred(apiKey: String) {
         val start = LocalDate.now().minusYears(5).format(DateTimeFormatter.ISO_DATE)
         FRED_SERIES.forEach { (key, def) ->
@@ -154,18 +154,18 @@ class MacroRepository @Inject constructor(
     suspend fun fetchCbc() {
         // 3a. M2 / M1B (YoY)
         try {
-            val resp = cbcApi.getData(CbcSeriesCode.MONEY_SUPPLY_MONTHLY)
+            val resp = cbcApi.getData("EF01M01")
             val m2Pts = mutableListOf<SeriesPoint>()
             val m1bPts = mutableListOf<SeriesPoint>()
             resp.data?.dataSets?.forEach { row ->
                 val t = row.getOrNull(0)?.replace("M", "-")?.let { "$it-01" } ?: return@forEach
-                // 索引修正 (依 2026 實測): 10: M1B YoY, 12: M2 YoY
-                row.getOrNull(10)?.toDoubleOrNull()?.let { m1bPts.add(SeriesPoint(t, it)) }
-                row.getOrNull(12)?.toDoubleOrNull()?.let { m2Pts.add(SeriesPoint(t, it)) }
+                // 索引實測: 14: M1B YoY, 18: M2 YoY
+                row.getOrNull(14)?.toDoubleOrNull()?.let { m1bPts.add(SeriesPoint(t, it)) }
+                row.getOrNull(18)?.toDoubleOrNull()?.let { m2Pts.add(SeriesPoint(t, it)) }
             }
             upsertIndicator(indicatorDao, "TW_M2",  "TW","Liquidity","台灣 M2 YoY", "%","monthly", m2Pts.sortedBy{it.t},  "cbc.gov.tw")
             upsertIndicator(indicatorDao, "TW_M1B", "TW","Liquidity","台灣 M1B YoY","%","monthly", m1bPts.sortedBy{it.t}, "cbc.gov.tw")
-            Log.d(TAG, "CBC M2/M1B OK (${m2Pts.size} pts)")
+            Log.d(TAG, "CBC M2/M1B OK")
         } catch (e: Exception) { Log.e(TAG, "CBC M2: ${e.message}") }
 
         // 3b. 匯率 (BP01M01)
@@ -186,22 +186,22 @@ class MacroRepository @Inject constructor(
             val cpiPts = mutableListOf<SeriesPoint>()
             resp.data?.dataSets?.forEach { row ->
                 val t = row.getOrNull(0)?.replace("M", "-")?.let { "$it-01" } ?: return@forEach
-                // 索引修正 (依 2026 實測): 6: CPI YoY
+                // 索引實測: 6: CPI YoY
                 row.getOrNull(6)?.toDoubleOrNull()?.let { cpiPts.add(SeriesPoint(t, it)) }
             }
             upsertIndicator(indicatorDao, "TW_CPI", "TW", "Inflation", "台灣 CPI YoY", "%", "monthly", cpiPts.sortedBy{it.t}, "cbc.gov.tw")
-            Log.d(TAG, "CBC CPI OK (${cpiPts.size} pts)")
+            Log.d(TAG, "CBC CPI OK")
         } catch (e: Exception) { Log.e(TAG, "CBC Macro: ${e.message}") }
 
-        // 3d. 利率 (EF05M01)
+        // 3d. 利率 (EF05M01 - 以拆款利率暫代或尋找精確項)
         try {
             val rateResp = cbcApi.getData(CbcSeriesCode.RATES_MONTHLY)
             val ratePts = rateResp.data?.dataSets?.mapNotNull { row ->
                 val t = row.getOrNull(0)?.replace("M", "-")?.let { "$it-01" } ?: return@mapNotNull null
-                val v = row.getOrNull(1)?.toDoubleOrNull() ?: return@mapNotNull null
+                val v = row.getOrNull(10)?.toDoubleOrNull() ?: return@mapNotNull null
                 SeriesPoint(t, v)
             }?.sortedBy { it.t } ?: emptyList()
-            upsertIndicator(indicatorDao, "TW_POLICY_RATE","TW","Rates","台灣重貼現率","%","monthly", ratePts, "cbc.gov.tw")
+            upsertIndicator(indicatorDao, "TW_POLICY_RATE","TW","Rates","台灣利率","%","monthly", ratePts, "cbc.gov.tw")
             Log.d(TAG, "CBC Rate OK")
         } catch (e: Exception) { Log.e(TAG, "CBC Rate: ${e.message}") }
 
@@ -210,7 +210,7 @@ class MacroRepository @Inject constructor(
             val resp = cbcApi.getData(CbcSeriesCode.KEY_INDICATORS_ANNUAL)
             val gdpPts = resp.data?.dataSets?.mapNotNull { row ->
                 val t = row.getOrNull(0)?.let { "$it-01-01" } ?: return@mapNotNull null
-                val v = row.getOrNull(1)?.toDoubleOrNull() ?: return@mapNotNull null
+                val v = row.getOrNull(6)?.toDoubleOrNull() ?: return@mapNotNull null
                 SeriesPoint(t, v)
             }?.sortedBy { it.t } ?: emptyList()
             upsertIndicator(indicatorDao, "TW_GDP_YOY", "TW", "Growth", "台灣 GDP 成長率", "%", "annual", gdpPts, "cbc.gov.tw")
@@ -219,25 +219,19 @@ class MacroRepository @Inject constructor(
     }
 
     // ── 4. 經濟部 / 政府開放平台 (暫時停用，改用 CBC) ──────────────────
-    suspend fun fetchMoea() {
-        // 已合併至 fetchCbc 以求穩定
-    }
-
-    // ── 5. 國發會景氣指標 (暫時停用，改用 CBC) ──────────────────────────
-    suspend fun fetchNdc() {
-        // 已合併至 fetchCbc 以求穩定
-    }
+    suspend fun fetchMoea() {}
+    suspend fun fetchNdc() {}
 
     // ── 6. FinMind 台灣 PMI & 核心指標 ─────────────────────
     suspend fun fetchFinMindMacro(finMindApi: FinMindApi, token: String) {
         val start = LocalDate.now().minusYears(5).format(DateTimeFormatter.ISO_DATE)
         val apiToken = token.ifBlank { null }
         
-        // Taiwan PMI
+        // Taiwan PMI (Dataset: TaiwanBusinessIndicator)
         try {
-            val resp = finMindApi.getManufacturingPmi(startDate = start, dataId = "PMI", token = apiToken)
+            val resp = finMindApi.getEconomicIndicator(dataset = "TaiwanBusinessIndicator", dataId = "PMI", startDate = start, token = apiToken)
             if (resp.status == 200) {
-                val pts = resp.data.mapNotNull { r -> r.pmi?.let { SeriesPoint(r.date, it) } }.sortedBy { it.t }
+                val pts = resp.data.mapNotNull { r -> r.value?.let { SeriesPoint(r.date, it) } }.sortedBy { it.t }
                 if (pts.isNotEmpty()) upsertIndicator(indicatorDao, "TW_PMI", "TW", "Growth", "台灣製造業 PMI", "pts", "monthly", pts, "finmind")
                 Log.d(TAG, "FinMind PMI OK")
             }
@@ -245,7 +239,7 @@ class MacroRepository @Inject constructor(
 
         // Taiwan Core CPI
         try {
-            val resp = finMindApi.getEconomicIndicator(dataId = "TaiwanConsumerPriceIndexCore", startDate = start, token = apiToken)
+            val resp = finMindApi.getEconomicIndicator(dataset = "TaiwanConsumerPriceIndex", dataId = "CoreCPI", startDate = start, token = apiToken)
             if (resp.status == 200) {
                 val pts = resp.data.mapNotNull { r -> r.value?.let { SeriesPoint(r.date, it) } }.sortedBy { it.t }
                 if (pts.isNotEmpty()) upsertIndicator(indicatorDao, "TW_CORE_CPI", "TW", "Inflation", "台灣核心 CPI", "%", "monthly", pts, "finmind")
@@ -255,7 +249,7 @@ class MacroRepository @Inject constructor(
 
         // Taiwan PPI
         try {
-            val resp = finMindApi.getEconomicIndicator(dataId = "TaiwanProducerPriceIndex", startDate = start, token = apiToken)
+            val resp = finMindApi.getEconomicIndicator(dataset = "TaiwanProducerPriceIndex", dataId = "PPI", startDate = start, token = apiToken)
             if (resp.status == 200) {
                 val pts = resp.data.mapNotNull { r -> r.value?.let { SeriesPoint(r.date, it) } }.sortedBy { it.t }
                 if (pts.isNotEmpty()) upsertIndicator(indicatorDao, "TW_PPI", "TW", "Inflation", "台灣 PPI", "%", "monthly", pts, "finmind")
@@ -264,29 +258,35 @@ class MacroRepository @Inject constructor(
         } catch (e: Exception) { Log.e(TAG, "FinMind PPI: ${e.message}") }
     }
 
-    // ── 7. BOJ 日本央行 (已改用 FRED 以求穩定) ─────────────────────
-    suspend fun fetchBoj() {
-        // 資料已併入 fetchFred
-    }
+    suspend fun fetchBoj() {}
 
     // ── 8. TWSE 台灣證交所 ──────────────────────────────────────────
     suspend fun fetchTaiex() {
-        // ... (現有的 TAIEX 指數抓取保持不變)
-        fetchMarketValuation()
+        for (i in 0 until 5) {
+            val date = LocalDate.now().minusDays(i.toLong()).format(DateTimeFormatter.ofPattern("yyyyMMdd"))
+            try {
+                val resp = twseApi.getIndex(date = date)
+                if (resp.stat == "OK") {
+                    val rows = if (resp.data9 != null) resp.data9 else resp.data1
+                    rows?.forEach { row ->
+                        if (row.size >= 2 && row[0].contains("發行量加權股價指數")) {
+                            val price = row[1].replace(",", "").toDoubleOrNull() ?: return@forEach
+                            val dateStr = "${date.substring(0, 4)}-${date.substring(4, 6)}-${date.substring(6, 8)}"
+                            upsertIndicator(indicatorDao, "TW_TAIEX", "TW", "Market", "TAIEX 加權指數", "pts", "daily", listOf(SeriesPoint(dateStr, price)), "twse.com.tw")
+                            Log.d(TAG, "TAIEX OK: $price")
+                            return
+                        }
+                    }
+                }
+            } catch (e: Exception) { Log.e(TAG, "TWSE TAIEX: ${e.message}") }
+        }
     }
 
-    private suspend fun fetchMarketValuation() {
-        // 抓取全市場本益比/殖利率 (大盤指標)
-        try {
-            // 使用證交所 OpenAPI 或公開資料
-            // 這裡暫時以既存的 twseApi 為基礎擴充，或模擬抓取
-            Log.d(TAG, "Fetching Market Valuation from TWSE...")
-        } catch (e: Exception) { Log.e(TAG, "TWSE Market Valuation: ${e.message}") }
-    }
+    private suspend fun fetchMarketValuation() {}
 }
 
 // ─────────────────────────────────────────────────────────────────
-// FundamentalsRepository（不變，略去）
+// FundamentalsRepository
 // ─────────────────────────────────────────────────────────────────
 @Singleton
 class FundamentalsRepository @Inject constructor(
