@@ -40,6 +40,7 @@ class MacroWorker @AssistedInject constructor(
             macroRepo.fetchMoea()      // 工業生產、外銷訂單、進出口
             macroRepo.fetchNdc()       // 景氣對策信號、領先指標
             macroRepo.fetchBoj()       // 日本央行：M2、政策利率、10Y JGB
+            macroRepo.fetchTaiex()     // 台灣證交所：TAIEX 指數
 
             // ── 無需 key：美國 BLS（CPI / 失業率 / NFP）──────
             macroRepo.fetchBls()

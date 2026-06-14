@@ -18,6 +18,7 @@ import com.wade.fs.data.remote.fred.FredApi
 import com.wade.fs.data.remote.moea.CustomsApi
 import com.wade.fs.data.remote.moea.MoeaApi
 import com.wade.fs.data.remote.ndc.NdcApi
+import com.wade.fs.data.remote.twse.TwseApi
 import com.wade.fs.domain.model.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -45,9 +46,11 @@ val FRED_SERIES = mapOf(
     "US_10Y2Y"        to FredSeriesDef("T10Y2Y",          "10Y-2Y 利差",   "US","Rates",    "%",      "daily"),
     "US_GDP_YOY"      to FredSeriesDef("A191RL1Q225SBEA", "美國 GDP YoY",  "US","Growth",   "%",      "quarterly"),
     "US_PCE"          to FredSeriesDef("PCEPI",           "美國 PCE",      "US","Inflation","index",  "monthly"),
-    "TW_CPI"          to FredSeriesDef("TWNPCPIAU",      "台灣 CPI",      "TW","Inflation","index",  "monthly"),
-    "TW_UNEMPLOYMENT" to FredSeriesDef("TWNUR",          "台灣失業率",     "TW","Labor",    "%",      "monthly"),
-    "TW_EXPORTS"      to FredSeriesDef("VALEXPTWM052N", "台灣出口",      "TW","Trade",    "百萬USD","monthly"),
+    "TW_CPI"          to FredSeriesDef("TWCPIALLMINMEI", "台灣 CPI",      "TW","Inflation","index",  "monthly"),
+    "TW_UNEMPLOYMENT" to FredSeriesDef("LRUNTTTTTWM156N", "台灣失業率",     "TW","Labor",    "%",      "monthly"),
+    "TW_EXPORTS"      to FredSeriesDef("VALEXPTWM052N",  "台灣出口",      "TW","Trade",    "百萬USD","monthly"),
+    "JP_CPI"          to FredSeriesDef("JPNCPIALLMINMEI", "日本 CPI YoY",  "JP","Inflation","%",      "monthly"),
+    "JP_UNEMPLOYMENT" to FredSeriesDef("LRUNTTTTJPM156N", "日本失業率",     "JP","Labor",    "%",      "monthly"),
 )
 
 // ── Helper ───────────────────────────────────────────────────────
@@ -85,6 +88,7 @@ class MacroRepository @Inject constructor(
     private val finMindApi: FinMindApi,
     private val blsApi:     BlsApi,
     private val bojApi:     BojApi,
+    private val twseApi:    TwseApi,
     private val indicatorDao: IndicatorDao,
 ) {
     fun getIndicatorsByCountry(country: String): Flow<List<Indicator>> =
@@ -256,17 +260,34 @@ class MacroRepository @Inject constructor(
         val start = LocalDate.now().minusYears(5).format(DateTimeFormatter.ISO_DATE)
         try {
             val resp = finMindApi.getMoneySupply(startDate = start, token = token)
-            if (resp.status != 200) return
-            val sorted = resp.data.sortedBy { it.date }
-            // M2 YoY（FinMind 版，作為 CBC 的補充/對比）
-            sorted.mapNotNull { r -> r.m2YoY?.let { SeriesPoint(r.date, it) } }.let { pts ->
-                if (pts.isNotEmpty()) upsertIndicator(indicatorDao, "TW_M2_YOY","TW","Liquidity","台灣 M2 YoY","%","monthly", pts, "finmind")
+            if (resp.status == 200) {
+                // M2 YoY
+                resp.data.filter { it.type == "M2" }
+                    .mapNotNull { r -> r.annualGrowthRate?.let { SeriesPoint(r.date, it) } }
+                    .sortedBy { it.t }
+                    .let { pts ->
+                        if (pts.isNotEmpty()) upsertIndicator(indicatorDao, "TW_M2_YOY", "TW", "Liquidity", "台灣 M2 YoY", "%", "monthly", pts, "finmind")
+                    }
+                // M1B YoY
+                resp.data.filter { it.type == "M1B" }
+                    .mapNotNull { r -> r.annualGrowthRate?.let { SeriesPoint(r.date, it) } }
+                    .sortedBy { it.t }
+                    .let { pts ->
+                        if (pts.isNotEmpty()) upsertIndicator(indicatorDao, "TW_M1B_YOY", "TW", "Liquidity", "台灣 M1B YoY", "%", "monthly", pts, "finmind")
+                    }
+                Log.d(TAG, "FinMind M2/M1B OK")
             }
-            sorted.mapNotNull { r -> r.m1bYoY?.let { SeriesPoint(r.date, it) } }.let { pts ->
-                if (pts.isNotEmpty()) upsertIndicator(indicatorDao, "TW_M1B_YOY","TW","Liquidity","台灣 M1B YoY","%","monthly", pts, "finmind")
-            }
-            Log.d(TAG, "FinMind M2 YoY OK")
         } catch (e: Exception) { Log.e(TAG, "FinMind M2: ${e.message}") }
+
+        // Taiwan PMI
+        try {
+            val resp = finMindApi.getManufacturingPmi(startDate = start, token = token)
+            if (resp.status == 200) {
+                val pts = resp.data.mapNotNull { r -> r.pmi?.let { SeriesPoint(r.date, it) } }.sortedBy { it.t }
+                if (pts.isNotEmpty()) upsertIndicator(indicatorDao, "TW_PMI", "TW", "Growth", "台灣製造業 PMI", "pts", "monthly", pts, "finmind")
+                Log.d(TAG, "FinMind PMI OK")
+            }
+        } catch (e: Exception) { Log.e(TAG, "FinMind PMI: ${e.message}") }
     }
 
     // ── 7. BOJ 日本央行（無需 key）─────────────────────────────
@@ -290,6 +311,30 @@ class MacroRepository @Inject constructor(
                 upsertIndicator(indicatorDao, key, "JP", category, name, "%", "monthly", pts, "boj.or.jp")
                 Log.d(TAG, "BOJ $key OK (${pts.size} pts)")
             } catch (e: Exception) { Log.e(TAG, "BOJ $key: ${e.message}") }
+        }
+    }
+
+    // ── 8. TWSE 台灣證交所（TAIEX 指數）───────────────────────
+    suspend fun fetchTaiex() {
+        // 嘗試抓取最近 5 天的資料（避開週末）
+        for (i in 0 until 5) {
+            val date = LocalDate.now().minusDays(i.toLong()).format(DateTimeFormatter.ofPattern("yyyyMMdd"))
+            try {
+                val resp = twseApi.getIndex(date = date)
+                if (resp.stat == "OK") {
+                    val targetKey = if (resp.data9 != null) "data9" else "data1"
+                    val rows = if (resp.data9 != null) resp.data9 else resp.data1
+                    rows?.forEach { row ->
+                        if (row.size >= 2 && row[0].contains("發行量加權股價指數")) {
+                            val price = row[1].replace(",", "").toDoubleOrNull() ?: return@forEach
+                            val dateStr = "${date.substring(0, 4)}-${date.substring(4, 6)}-${date.substring(6, 8)}"
+                            upsertIndicator(indicatorDao, "TW_TAIEX", "TW", "Market", "TAIEX 加權指數", "pts", "daily", listOf(SeriesPoint(dateStr, price)), "twse.com.tw")
+                            Log.d(TAG, "TAIEX OK: $price")
+                            return // 抓到最新的一筆就結束
+                        }
+                    }
+                }
+            } catch (e: Exception) { Log.e(TAG, "TWSE TAIEX: ${e.message}") }
         }
     }
 }

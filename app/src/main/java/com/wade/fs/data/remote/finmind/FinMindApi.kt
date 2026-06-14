@@ -14,9 +14,15 @@ data class FinMindResponse<T>(
 
 // ── Money Supply ───────────────────────────────────────────────────
 data class MoneySupplyRow(
-    @SerializedName("date")      val date: String,
-    @SerializedName("M2_YoY")    val m2YoY: Double?,
-    @SerializedName("M1B_YoY")   val m1bYoY: Double?,
+    @SerializedName("date")               val date: String,
+    @SerializedName("type")               val type: String,
+    @SerializedName("annual_growth_rate") val annualGrowthRate: Double?,
+)
+
+// ── Manufacturing PMI ──────────────────────────────────────────────
+data class PmiRow(
+    @SerializedName("date") val date: String,
+    @SerializedName("pmi")  val pmi: Double?,
 )
 
 // ── 損益表 ────────────────────────────────────────────────────────
@@ -35,9 +41,9 @@ data class EpsRow(
 // ── P/E P/B 殖利率 ────────────────────────────────────────────────
 data class PerRow(
     @SerializedName("date")           val date: String,
-    @SerializedName("PER")            val per: Double?,
-    @SerializedName("PBR")            val pbr: Double?,
-    @SerializedName("DividendYield")  val dividendYield: Double?,
+    @SerializedName("p_e_ratio")      val per: Double?,
+    @SerializedName("p_b_ratio")      val pbr: Double?,
+    @SerializedName("dividend_yield") val dividendYield: Double?,
 )
 
 // ── 三大法人 ──────────────────────────────────────────────────────
@@ -55,6 +61,13 @@ interface FinMindApi {
         @Query("start_date") startDate: String,
         @Query("token")      token: String = "",
     ): FinMindResponse<MoneySupplyRow>
+
+    @GET("data")
+    suspend fun getManufacturingPmi(
+        @Query("dataset")    dataset: String = "TaiwanManufacturingPMI",
+        @Query("start_date") startDate: String,
+        @Query("token")      token: String = "",
+    ): FinMindResponse<PmiRow>
 
     @GET("data")
     suspend fun getFinancialStatements(

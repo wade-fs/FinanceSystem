@@ -13,6 +13,7 @@ import com.wade.fs.data.remote.fred.FredApi
 import com.wade.fs.data.remote.moea.CustomsApi
 import com.wade.fs.data.remote.moea.MoeaApi
 import com.wade.fs.data.remote.ndc.NdcApi
+import com.wade.fs.data.remote.twse.TwseApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -59,6 +60,9 @@ object AppModule {
 
     @Provides @Singleton fun provideBojApi(c: OkHttpClient): BojApi =
         r("https://api.stat-search.boj.or.jp/", c).create(BojApi::class.java)
+
+    @Provides @Singleton fun provideTwseApi(c: OkHttpClient): TwseApi =
+        r("https://www.twse.com.tw/", c).create(TwseApi::class.java)
 
     @Provides @Singleton fun provideBlsApi(c: OkHttpClient): BlsApi =
         r("https://api.bls.gov/publicAPI/v1/", c).create(BlsApi::class.java)
