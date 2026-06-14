@@ -2,6 +2,7 @@
 package com.wade.fs
 
 import android.app.Application
+import android.util.Log
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.wade.fs.worker.WorkScheduler
@@ -15,13 +16,14 @@ class FsApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
-        android.util.Log.d("FsApp", "onCreate() - workerFactory injected: ${::workerFactory.isInitialized}")
-        // App 啟動時就排程背景抓取，不需要開啟 UI
+        Log.d("FsApp", "onCreate() - workerFactory initialized: ${::workerFactory.isInitialized}")
+        // App 啟動時就排程背景抓取
         WorkScheduler.scheduleAll(this)
     }
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
+            .setMinimumLoggingLevel(Log.DEBUG)
             .build()
 }

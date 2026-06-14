@@ -45,9 +45,9 @@ val FRED_SERIES = mapOf(
     "US_10Y2Y"        to FredSeriesDef("T10Y2Y",          "10Y-2Y 利差",   "US","Rates",    "%",      "daily"),
     "US_GDP_YOY"      to FredSeriesDef("A191RL1Q225SBEA", "美國 GDP YoY",  "US","Growth",   "%",      "quarterly"),
     "US_PCE"          to FredSeriesDef("PCEPI",           "美國 PCE",      "US","Inflation","index",  "monthly"),
-    "TW_CPI"          to FredSeriesDef("TWCPIALLMINMEI",  "台灣 CPI YoY",  "TW","Inflation","%",      "monthly"),
-    "TW_UNEMPLOYMENT" to FredSeriesDef("LRUNTTTTTWM156N", "台灣失業率",     "TW","Labor",    "%",      "monthly"),
-    "TW_EXPORTS"      to FredSeriesDef("XTEXVA01TWM667S", "台灣出口 YoY",  "TW","Trade",    "%",      "monthly"),
+    "TW_CPI"          to FredSeriesDef("TWNPCPIAU",      "台灣 CPI",      "TW","Inflation","index",  "monthly"),
+    "TW_UNEMPLOYMENT" to FredSeriesDef("TWNUR",          "台灣失業率",     "TW","Labor",    "%",      "monthly"),
+    "TW_EXPORTS"      to FredSeriesDef("VALEXPTWM052N", "台灣出口",      "TW","Trade",    "百萬USD","monthly"),
 )
 
 // ── Helper ───────────────────────────────────────────────────────
