@@ -1,40 +1,35 @@
 // data/remote/ndc/NdcApi.kt
-// 國家發展委員會 景氣指標查詢系統
-// 景氣對策信號、領先/同時/落後指標
-// 資料頁面：https://index.ndc.gov.tw
-// 公開 JSON endpoint（無需 key）
 package com.wade.fs.data.remote.ndc
 
 import com.google.gson.annotations.SerializedName
+import com.wade.fs.data.remote.moea.GovApiResult
 import retrofit2.http.GET
+import retrofit2.http.Query
 
-// 景氣對策信號 response
+// 景氣對策信號 (Monitoring Indicator)
 data class NdcSignalRow(
-    @SerializedName("ym")     val yearMonth: String = "",   // "2026-04"
-    @SerializedName("score")  val score: Int? = null,       // 綜合判斷分數
-    @SerializedName("signal") val signal: String = "",      // "RED"/"GREEN"/"BLUE"/"YELLOW"/"YELLOW_BLUE"
+    @SerializedName("年月")      val yearMonth: String = "",   // "202604"
+    @SerializedName("景氣對策信號分數") val score: String = "",
 )
 
-data class NdcSignalResponse(
-    @SerializedName("data") val data: List<NdcSignalRow> = emptyList(),
-)
-
-// 領先指標 response
+// 領先指標 (Leading Indicator)
 data class NdcLeadingRow(
-    @SerializedName("ym")    val yearMonth: String = "",
-    @SerializedName("value") val value: Double? = null,
-)
-
-data class NdcLeadingResponse(
-    @SerializedName("data") val data: List<NdcLeadingRow> = emptyList(),
+    @SerializedName("年月")      val yearMonth: String = "",
+    @SerializedName("不含趨勢之領先指標") val value: String = "",
 )
 
 interface NdcApi {
-    // 景氣對策信號（燈號 + 分數）
-    @GET("n/zh_tw/data/eco")
-    suspend fun getBusinessCycleSignal(): NdcSignalResponse
+    // 景氣對策信號 (Monitoring Indicators)
+    // Dataset ID: 301000000A-000010-001
+    @GET("api/v1/rest/datastore/301000000A-000010-001")
+    suspend fun getBusinessCycleSignal(
+        @Query("limit") limit: Int = 60
+    ): GovApiResult<NdcSignalRow>
 
-    // 領先指標
-    @GET("n/zh_tw/leading")
-    suspend fun getLeadingIndicator(): NdcLeadingResponse
+    // 領先指標 (Leading Indicators)
+    // Dataset ID: 301000000A-000012-001
+    @GET("api/v1/rest/datastore/301000000A-000012-001")
+    suspend fun getLeadingIndicator(
+        @Query("limit") limit: Int = 60
+    ): GovApiResult<NdcLeadingRow>
 }

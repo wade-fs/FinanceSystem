@@ -14,8 +14,8 @@ data class FinMindResponse<T>(
 
 // ── Money Supply ───────────────────────────────────────────────────
 data class MoneySupplyRow(
-    @SerializedName("date")               val date: String,
-    @SerializedName("type")               val type: String,
+    @SerializedName("date") val date: String,
+    @SerializedName("stock_item") val type: String, // FinMind v4 uses stock_item
     @SerializedName("annual_growth_rate") val annualGrowthRate: Double?,
 )
 
@@ -32,12 +32,6 @@ data class FinancialStatementRow(
     @SerializedName("value")  val value: Double?,
 )
 
-// ── EPS ──────────────────────────────────────────────────────────
-data class EpsRow(
-    @SerializedName("date")  val date: String,
-    @SerializedName("EPS")   val eps: Double?,
-)
-
 // ── P/E P/B 殖利率 ────────────────────────────────────────────────
 data class PerRow(
     @SerializedName("date")           val date: String,
@@ -46,27 +40,21 @@ data class PerRow(
     @SerializedName("dividend_yield") val dividendYield: Double?,
 )
 
-// ── 三大法人 ──────────────────────────────────────────────────────
-data class InstitutionalRow(
-    @SerializedName("date")  val date: String,
-    @SerializedName("name")  val name: String,
-    @SerializedName("buy")   val buy: Long = 0,
-    @SerializedName("sell")  val sell: Long = 0,
-)
-
 interface FinMindApi {
     @GET("data")
     suspend fun getMoneySupply(
         @Query("dataset")    dataset: String = "TaiwanMoneySupply",
+        @Query("data_id")    dataId: String? = null,
         @Query("start_date") startDate: String,
-        @Query("token")      token: String = "",
+        @Query("token")      token: String? = null,
     ): FinMindResponse<MoneySupplyRow>
 
     @GET("data")
     suspend fun getManufacturingPmi(
         @Query("dataset")    dataset: String = "TaiwanManufacturingPMI",
+        @Query("data_id")    dataId: String? = null,
         @Query("start_date") startDate: String,
-        @Query("token")      token: String = "",
+        @Query("token")      token: String? = null,
     ): FinMindResponse<PmiRow>
 
     @GET("data")
@@ -74,30 +62,14 @@ interface FinMindApi {
         @Query("dataset")    dataset: String = "TaiwanStockFinancialStatements",
         @Query("data_id")    stockId: String,
         @Query("start_date") startDate: String,
-        @Query("token")      token: String = "",
+        @Query("token")      token: String? = null,
     ): FinMindResponse<FinancialStatementRow>
-
-    @GET("data")
-    suspend fun getEps(
-        @Query("dataset")    dataset: String = "TaiwanStockEPS",
-        @Query("data_id")    stockId: String,
-        @Query("start_date") startDate: String,
-        @Query("token")      token: String = "",
-    ): FinMindResponse<EpsRow>
 
     @GET("data")
     suspend fun getPer(
         @Query("dataset")    dataset: String = "TaiwanStockPER",
         @Query("data_id")    stockId: String,
         @Query("start_date") startDate: String,
-        @Query("token")      token: String = "",
+        @Query("token")      token: String? = null,
     ): FinMindResponse<PerRow>
-
-    @GET("data")
-    suspend fun getInstitutional(
-        @Query("dataset")    dataset: String = "TaiwanStockInstitutionalInvestorsBuySell",
-        @Query("data_id")    stockId: String,
-        @Query("start_date") startDate: String,
-        @Query("token")      token: String = "",
-    ): FinMindResponse<InstitutionalRow>
 }

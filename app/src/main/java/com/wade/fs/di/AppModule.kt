@@ -50,16 +50,16 @@ object AppModule {
         r("https://cpx.cbc.gov.tw/", c).create(CbcApi::class.java)
 
     @Provides @Singleton fun provideNdcApi(c: OkHttpClient): NdcApi =
-        r("https://index.ndc.gov.tw/", c).create(NdcApi::class.java)
+        r("https://opendata.gov.tw/", c).create(NdcApi::class.java)
 
     @Provides @Singleton fun provideMoeaApi(c: OkHttpClient): MoeaApi =
-        r("https://data.gov.tw/", c).create(MoeaApi::class.java)
+        r("https://opendata.gov.tw/", c).create(MoeaApi::class.java)
 
     @Provides @Singleton fun provideCustomsApi(c: OkHttpClient): CustomsApi =
-        r("https://data.gov.tw/", c).create(CustomsApi::class.java)
+        r("https://opendata.gov.tw/", c).create(CustomsApi::class.java)
 
     @Provides @Singleton fun provideBojApi(c: OkHttpClient): BojApi =
-        r("https://api.stat-search.boj.or.jp/", c).create(BojApi::class.java)
+        r("https://www.stat-search.boj.or.jp/", c).create(BojApi::class.java)
 
     @Provides @Singleton fun provideTwseApi(c: OkHttpClient): TwseApi =
         r("https://www.twse.com.tw/", c).create(TwseApi::class.java)

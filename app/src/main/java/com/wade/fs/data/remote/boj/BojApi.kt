@@ -1,50 +1,46 @@
 // data/remote/boj/BojApi.kt
-// 日本銀行（BOJ）統計 API — 無需 key
-// 文件：https://www.stat-search.boj.or.jp/info/api/index.html
-// 格式：https://www.stat-search.boj.or.jp/ssi/mtshtml/st01_m_1.html
-// API endpoint: https://www.stat-search.boj.or.jp/ssi/mtshtml/{series}.html
-// 或 JSON: https://api.stat-search.boj.or.jp/ssi/odp/stat/data?statsDataId={id}
+// 日本銀行（BOJ）統計 API — 2026 新版
+// Base URL: https://www.stat-search.boj.or.jp/
 package com.wade.fs.data.remote.boj
 
 import com.google.gson.annotations.SerializedName
 import retrofit2.http.GET
 import retrofit2.http.Query
 
-// BOJ 統計 API 回傳格式
+// BOJ 2026 JSON 格式
 data class BojValue(
-    @SerializedName("time")  val time: String = "",    // "2026-04"
-    @SerializedName("value") val value: String = "",   // "2.3" 或 "ND"（無資料）
-)
-
-data class BojSeriesData(
-    @SerializedName("seriesCode") val seriesCode: String = "",
-    @SerializedName("name")       val name: String = "",
-    @SerializedName("values")     val values: List<BojValue> = emptyList(),
+    @SerializedName("date")  val date: String = "",    // "202604"
+    @SerializedName("value") val value: String = "",   // "2.3"
 )
 
 data class BojResponse(
-    @SerializedName("data") val data: List<BojSeriesData> = emptyList(),
+    @SerializedName("format") val format: String = "",
+    @SerializedName("data")   val data: List<BojValue> = emptyList(),
 )
 
 // ── BOJ 重要 series code ────────────────────────────────────────
-// BS01'MAMDMMA0101 = M2（月）
-// IR01'MADR0100    = 無擔保隔夜拆款利率（政策利率 proxy）
-// CG02'MADR0200    = 長期利率（10Y JGB）
-// PR01'MAPR2101    = CPI 總指數（月）
+// DB: FM08 (FX), PR01 (Prices), BS01 (Money Supply), IR01 (Interest Rates)
+// M2: db=BS01, code=MAMDMMA0101
+// Policy Rate: db=IR01, code=MADR0100
+// 10Y JGB: db=CG02, code=MADR0200
 
 object BojSeries {
-    const val M2                = "BS01'MAMDMMA0101"
-    const val POLICY_RATE       = "IR01'MADR0100"
-    const val LONG_TERM_RATE    = "CG02'MADR0200"   // 10Y JGB
+    const val M2_DB             = "BS01"
+    const val M2_CODE           = "MAMDMMA0101"
+    const val RATE_DB           = "IR01"
+    const val RATE_CODE         = "MADR0100"
+    const val JGB_DB            = "CG02"
+    const val JGB_CODE          = "MADR0200"
 }
 
 interface BojApi {
-    // BOJ Time-Series Data Search API
-    // https://api.stat-search.boj.or.jp/ssi/odp/stat/data
-    @GET("ssi/odp/stat/data")
+    // https://www.stat-search.boj.or.jp/api/v1/getDataCode
+    @GET("api/v1/getDataCode")
     suspend fun getSeries(
-        @Query("statsDataId") statsDataId: String,
-        @Query("startTime")   startTime: String = "2020-01",
-        @Query("lang")        lang: String = "JP",
+        @Query("db")        db: String,
+        @Query("code")      code: String,
+        @Query("format")    format: String = "json",
+        @Query("lang")      lang: String = "en",
+        @Query("startDate") startDate: String = "202001", // YYYYMM format
     ): BojResponse
 }

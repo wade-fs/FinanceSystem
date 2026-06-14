@@ -31,35 +31,46 @@ class MacroWorker @AssistedInject constructor(
 ) : CoroutineWorker(ctx, params) {
 
     override suspend fun doWork(): Result {
-        android.util.Log.d("MacroWorker", "doWork() started")
+        android.util.Log.i("MacroWorker", "🚀 MacroWorker 啟動...")
         return try {
             val keys = getApiKeys()
 
-            // ── 無需 key 的資料源（台灣 + 日本）──────────────
-            macroRepo.fetchCbc()       // 台灣央行：M2、M1B、重貼現率、匯率
-            macroRepo.fetchMoea()      // 工業生產、外銷訂單、進出口
-            macroRepo.fetchNdc()       // 景氣對策信號、領先指標
-            macroRepo.fetchBoj()       // 日本央行：M2、政策利率、10Y JGB
-            macroRepo.fetchTaiex()     // 台灣證交所：TAIEX 指數
+            // ── 無需 key 的資料源 ──────────────────────────
+            runTask("CBC")     { macroRepo.fetchCbc() }
+            runTask("TAIEX")   { macroRepo.fetchTaiex() }
 
-            // ── 無需 key：美國 BLS（CPI / 失業率 / NFP）──────
-            macroRepo.fetchBls()
+            // ── 美國 BLS（CPI / 失業率 / NFP）─────────────
+            runTask("BLS")     { macroRepo.fetchBls() }
 
-            // ── 需要 FRED key：美國核心數據 ───────────────────
+            // ── FRED：美國核心數據 + 日本數據 (取代報錯的 BOJ) ──
             if (keys.fredApiKey.isNotBlank()) {
-                macroRepo.fetchFred(keys.fredApiKey)
+                runTask("FRED") { macroRepo.fetchFred(keys.fredApiKey) }
+            } else {
+                android.util.Log.w("MacroWorker", "⚠ FRED API Key 缺失，跳過數據抓取")
             }
 
-            // ── 需要 FinMind token：台灣 M2 YoY ──────────────
+            // ── FinMind：台灣 PMI ──────────────────────────
             if (keys.finMindToken.isNotBlank()) {
-                macroRepo.fetchFinMindMacro(finMindApi, keys.finMindToken)
+                runTask("FinMind") { macroRepo.fetchFinMindMacro(finMindApi, keys.finMindToken) }
+            } else {
+                android.util.Log.w("MacroWorker", "⚠ FinMind Token 缺失，跳過數據抓取")
             }
 
-            android.util.Log.d("MacroWorker", "doWork() finished")
+            android.util.Log.i("MacroWorker", "✅ MacroWorker 任務完成")
             Result.success()
         } catch (e: Exception) {
-            android.util.Log.e("MacroWorker", "doWork() error: ${e.message}", e)
+            android.util.Log.e("MacroWorker", "❌ MacroWorker 發生崩潰: ${e.message}", e)
             if (runAttemptCount < 3) Result.retry() else Result.failure()
+        }
+    }
+
+    private suspend fun runTask(name: String, task: suspend () -> Unit) {
+        try {
+            android.util.Log.d("MacroWorker", "正在執行任務: $name...")
+            task()
+            android.util.Log.d("MacroWorker", "任務 $name 完成")
+        } catch (e: Exception) {
+            android.util.Log.e("MacroWorker", "任務 $name 失敗: ${e.message}")
         }
     }
 

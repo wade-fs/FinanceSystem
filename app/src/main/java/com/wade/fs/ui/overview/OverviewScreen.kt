@@ -28,8 +28,9 @@ fun OverviewScreen(navController: NavController, vm: OverviewViewModel = hiltVie
     val isLoading  by vm.isLoading.collectAsState()
 
     // KPI 精選（首頁只顯示重要指標）
-    val kpiKeys = setOf("US_FED_RATE","US_10Y2Y","US_CPI","US_M2","TW_CPI","TW_M2","JP_CPI")
+    val kpiKeys = listOf("US_FED_RATE","US_10Y2Y","US_CPI","US_M2","TW_CPI","TW_M2","TW_TAIEX","TW_PMI","TW_EXPORTS_YOY","JP_CPI","JP_NIKKEI")
     val kpis = indicators.filter { it.id.uppercase() in kpiKeys }
+        .sortedBy { kpiKeys.indexOf(it.id.uppercase()) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -66,7 +67,7 @@ fun OverviewScreen(navController: NavController, vm: OverviewViewModel = hiltVie
         item {
             val liquidityKeys = mapOf(
                 "M2"  to mapOf("TW" to "TW_M2", "US" to "US_M2", "JP" to "JP_M2"),
-                "M1B" to mapOf("TW" to "TW_M1B"),
+                "M1B" to mapOf("TW" to "TW_M1B", "US" to "US_M1B", "JP" to "JP_M1B"),
             )
             HeatmapGrid(title = stringResource(R.string.category_liquidity), rowMap = liquidityKeys, indicators = indicators)
         }
@@ -76,8 +77,8 @@ fun OverviewScreen(navController: NavController, vm: OverviewViewModel = hiltVie
         item {
             val inflationKeys = mapOf(
                 "CPI"      to mapOf("TW" to "TW_CPI", "US" to "US_CPI", "JP" to "JP_CPI"),
-                "Core CPI" to mapOf("US" to "US_CORE_CPI"),
-                "PPI"      to mapOf("US" to "US_PPI"),
+                "Core CPI" to mapOf("TW" to "TW_CORE_CPI", "US" to "US_CORE_CPI"),
+                "PPI"      to mapOf("TW" to "TW_PPI", "US" to "US_PPI", "JP" to "JP_PPI"),
             )
             HeatmapGrid(title = stringResource(R.string.category_inflation), rowMap = inflationKeys, indicators = indicators)
         }
@@ -182,6 +183,9 @@ private val THRESHOLDS = mapOf(
     "US_PPI"      to Triple("down", 1.0,  3.0),
     "US_FED_RATE" to Triple("down", 2.0,  4.0),
     "US_10Y2Y"    to Triple("up",  -0.5,  1.0),
+    "TW_PMI"      to Triple("up",  48.0, 52.0),
+    "TW_TAIEX"    to Triple("up", 45000.0, 55000.0),
+    "JP_NIKKEI"   to Triple("up", 60000.0, 70000.0),
 )
 
 fun computeSignal(ind: Indicator): Signal {
